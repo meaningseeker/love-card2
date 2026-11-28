@@ -274,7 +274,7 @@ function mulberry32(a: number) {
   };
 }
 
-function vfovFor(aspect: number) {
+function vfovFor(_aspect: number) {
   return 30;
 }
 
@@ -1163,18 +1163,14 @@ export default function MeadowBlush(props: MeadowBlushProps) {
       uniforms: {
         uAspect: { value: 1 },
         uHy: { value: 0.5 },
-        uTop: {
-          value: new THREE.Color(
-            ...(DEFAULT_SKY.top ? hex(DEFAULT_SKY.top) : [0.88, 0.65, 0.68]),
-          ),
-        },
+        uTop: { value: new THREE.Color(...hex(DEFAULT_SKY.top)) },
         uHor: { value: new THREE.Color(...hex(DEFAULT_SKY.horizon)) },
         uGlow: { value: new THREE.Color(...hex(DEFAULT_SKY.glow)) },
         uSun: { value: new THREE.Color(...C.sun) },
         uSunPos: { value: new THREE.Vector2(0.2, 0.36) },
         uSunSize: { value: 0.042 },
         uSunK: { value: 1 },
-        uMoonPos: { value: new THREE.Vector2(0.8, 0.2) },
+        uMoonPos: { value: new THREE.Vector2(0.8, 0.25) },
         uMoonK: { value: 0 },
         uGold: { value: 1 },
         uNight: { value: 0 },
@@ -1186,29 +1182,43 @@ export default function MeadowBlush(props: MeadowBlushProps) {
     });
     const skyQuad = new THREE.Mesh(quadGeo, skyMat);
 
-    const groundGeo = new THREE.PlaneGeometry(240, 240, 1, 1);
+    const p0 = propsRef.current;
+    const initRect = container.getBoundingClientRect();
+    const initW = Math.max(1, Math.floor(initRect.width || window.innerWidth));
+    const initH = Math.max(1, Math.floor(initRect.height || window.innerHeight));
+
+    const built = buildMeadow(initW, initH, {
+      flowers: p0.flowers ?? DEFAULTS.flowers,
+      grass: p0.grass ?? DEFAULTS.grass,
+      horizon: p0.horizon ?? DEFAULTS.horizon,
+      seed: p0.seed ?? DEFAULTS.seed,
+      voxelSize: p0.voxelSize ?? DEFAULTS.voxelSize,
+    });
+
+    const groundGeo = new THREE.PlaneGeometry(160, 160);
     groundGeo.rotateX(-Math.PI / 2);
     const groundMat = new THREE.ShaderMaterial({
       vertexShader: GROUND_VERT,
       fragmentShader: GROUND_FRAG,
       uniforms: {
-        uTile: { value: 0.06 },
+        uTile: { value: built.tile },
         uGDark: { value: new THREE.Color(...C.groundDark) },
         uGMid: { value: new THREE.Color(...C.groundMid) },
         uGFar: { value: new THREE.Color(...C.groundFar) },
         uDapple: { value: new THREE.Color(...C.dapple) },
         uGlow: { value: new THREE.Color(...hex(DEFAULT_SKY.glow)) },
-        uLight: { value: new THREE.Color(1, 0.9, 0.85) },
-        uKeyDir: { value: -1 },
+        uLight: { value: new THREE.Color(...LIGHT_DAY) },
+        uKeyDir: { value: 1 },
         uHazeA: { value: new THREE.Color(...C.hazeGold) },
         uHazeB: { value: new THREE.Color(...C.hazeSun) },
-        uHazeK: { value: 0.02 },
-        uSunNdc: { value: new THREE.Vector2(-0.5, 0.2) },
+        uHazeK: { value: 0.015 },
+        uSunNdc: { value: new THREE.Vector2(0.2, 0.25) },
         uAspect: { value: 1 },
       },
     });
     const groundMesh = new THREE.Mesh(groundGeo, groundMat);
-    groundMesh.position.set(0, 0, -110);
+    groundMesh.position.set(0, 0, -80);
+    scene.add(groundMesh);
 
     const makeVoxelMat = (softK: number) =>
       new THREE.ShaderMaterial({
@@ -1220,10 +1230,10 @@ export default function MeadowBlush(props: MeadowBlushProps) {
           uAspect: { value: 1 },
           uPush: { value: rtA.texture },
           uCloudShift: { value: 0 },
-          uCloudWrap: { value: 20 },
+          uCloudWrap: { value: built.cloudWrap },
           uRim: { value: new THREE.Color(...C.rim) },
-          uRimK: { value: 1 },
-          uCloudLight: { value: new THREE.Color(1, 0.92, 0.86) },
+          uRimK: { value: 0.5 },
+          uCloudLight: { value: new THREE.Color(...CLOUD_DAY) },
           uCloudWhite: { value: 0 },
           uDirt: { value: new THREE.Color(...C.dirt) },
           uDirt2: { value: new THREE.Color(...C.dirtDark) },
@@ -1231,311 +1241,221 @@ export default function MeadowBlush(props: MeadowBlushProps) {
           uTurf2: { value: new THREE.Color(...C.turf2) },
           uSoftK: { value: softK },
           uGlow: { value: new THREE.Color(...hex(DEFAULT_SKY.glow)) },
-          uLight: { value: new THREE.Color(1, 0.9, 0.85) },
-          uKeyDir: { value: -1 },
+          uLight: { value: new THREE.Color(...LIGHT_DAY) },
+          uKeyDir: { value: 1 },
           uHazeA: { value: new THREE.Color(...C.hazeGold) },
           uHazeB: { value: new THREE.Color(...C.hazeSun) },
-          uHazeK: { value: 0.02 },
-          uSunNdc: { value: new THREE.Vector2(-0.5, 0.2) },
+          uHazeK: { value: 0.015 },
+          uSunNdc: { value: new THREE.Vector2(0.2, 0.25) },
         },
       });
 
-    const matMain = makeVoxelMat(0);
-    const matSoft = makeVoxelMat(0.5);
-    const matCloud = makeVoxelMat(0);
-    const matNear = makeVoxelMat(1);
-    const voxelMats = [matMain, matSoft, matCloud, matNear];
+    const mainMat = makeVoxelMat(0);
+    const softMat = makeVoxelMat(0.6);
+    const nearMat = makeVoxelMat(0.25);
+    const cloudMat = makeVoxelMat(0);
 
-    let meshMain: THREE.Mesh | null = null;
-    let meshSoft: THREE.Mesh | null = null;
-    let meshCloud: THREE.Mesh | null = null;
-    let meshNear: THREE.Mesh | null = null;
-    let lastBuildKey = '';
-    let cloudWrap = 25;
-
-    const rebuildIfNeeded = (w: number, h: number) => {
-      const p = propsRef.current;
-      const flowers = p.flowers ?? DEFAULTS.flowers;
-      const grass = p.grass ?? DEFAULTS.grass;
-      const horizon = p.horizon ?? DEFAULTS.horizon;
-      const seed = p.seed ?? DEFAULTS.seed;
-      const voxelSize = p.voxelSize ?? DEFAULTS.voxelSize;
-      const key = `${w}x${h}|${flowers}|${grass}|${horizon}|${seed}|${voxelSize}`;
-      if (key === lastBuildKey) return;
-      lastBuildKey = key;
-
-      const built = buildMeadow(w, h, {
-        flowers,
-        grass,
-        horizon,
-        seed,
-        voxelSize,
-      });
-      cloudWrap = built.cloudWrap;
-      groundMat.uniforms.uTile.value = built.tile;
-
-      const swapMesh = (
-        prev: THREE.Mesh | null,
-        data: number[],
-        mat: THREE.ShaderMaterial,
-      ): THREE.Mesh | null => {
-        if (prev) {
-          scene.remove(prev);
-          (prev.geometry as THREE.BufferGeometry).dispose();
-        }
-        const geo = buildInstancedGeometry(data);
-        if (!geo) return null;
-        const m = new THREE.Mesh(geo, mat);
-        m.frustumCulled = false;
-        scene.add(m);
-        return m;
-      };
-
-      meshMain = swapMesh(meshMain, built.main, matMain);
-      meshSoft = swapMesh(meshSoft, built.soft, matSoft);
-      meshCloud = swapMesh(meshCloud, built.clouds, matCloud);
-      meshNear = swapMesh(meshNear, built.near, matNear);
+    const addGroup = (data: number[], mat: THREE.ShaderMaterial) => {
+      const geo = buildInstancedGeometry(data);
+      if (!geo) return null;
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      return mesh;
     };
 
-    const pointer = {
-      x: -10,
-      y: -10,
-      px: -10,
-      py: -10,
-      vx: 0,
-      vy: 0,
-      down: false,
-    };
+    addGroup(built.main, mainMat);
+    addGroup(built.soft, softMat);
+    addGroup(built.near, nearMat);
+    addGroup(built.clouds, cloudMat);
 
-    const onPointerMove = (e: PointerEvent) => {
-      const rect = renderer.domElement.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const nx = (e.clientX - rect.left) / rect.width;
-      const ny = 1 - (e.clientY - rect.top) / rect.height;
-      if (pointer.x >= 0) {
-        pointer.vx = (nx - pointer.x) * 18;
-        pointer.vy = (ny - pointer.y) * 18;
-      }
-      pointer.px = pointer.x;
-      pointer.py = pointer.y;
-      pointer.x = nx;
-      pointer.y = ny;
-    };
+    let width = initW;
+    let height = initH;
 
-    const onPointerDown = (e: PointerEvent) => {
-      pointer.down = true;
-      onPointerMove(e);
-    };
-
-    const onPointerUp = () => {
-      pointer.down = false;
-    };
-
-    const onPointerLeave = () => {
-      pointer.down = false;
-      pointer.x = -10;
-      pointer.y = -10;
-      pointer.vx = 0;
-      pointer.vy = 0;
-    };
-
-    const dom = renderer.domElement;
-    dom.addEventListener('pointermove', onPointerMove);
-    dom.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointerup', onPointerUp);
-    dom.addEventListener('pointerleave', onPointerLeave);
-
-    let width = 1;
-    let height = 1;
-    const handleResize = () => {
+    const applySize = () => {
       const rect = container.getBoundingClientRect();
       width = Math.max(1, Math.floor(rect.width || window.innerWidth));
       height = Math.max(1, Math.floor(rect.height || window.innerHeight));
       const aspect = width / height;
-      camera.fov = vfovFor(aspect);
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
-      rebuildIfNeeded(width, height);
+      skyMat.uniforms.uAspect.value = aspect;
+      groundMat.uniforms.uAspect.value = aspect;
+      for (const m of [mainMat, softMat, nearMat, cloudMat]) {
+        m.uniforms.uAspect.value = aspect;
+      }
     };
 
-    handleResize();
-    const ro = new ResizeObserver(handleResize);
-    ro.observe(container);
+    applySize();
+
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => applySize())
+        : null;
+    ro?.observe(container);
+    window.addEventListener('resize', applySize);
+
+    const pointer = new THREE.Vector2(-10, -10);
+    const prevPointer = new THREE.Vector2(-10, -10);
+    const vel = new THREE.Vector2(0, 0);
+
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = container.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
+      const ny = 1 - (e.clientY - rect.top) / Math.max(1, rect.height);
+      if (prevPointer.x >= 0) {
+        vel.set(nx - prevPointer.x, ny - prevPointer.y);
+      }
+      pointer.set(nx, ny);
+      prevPointer.set(nx, ny);
+    };
+
+    const onPointerLeave = () => {
+      pointer.set(-10, -10);
+      prevPointer.set(-10, -10);
+      vel.set(0, 0);
+    };
+
+    container.addEventListener('pointermove', onPointerMove);
+    container.addEventListener('pointerleave', onPointerLeave);
 
     let rafId = 0;
-    let prevTime = performance.now();
+    let lastTime = performance.now();
     let simTime = 0;
     let cloudShift = 0;
 
-    const orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const pushScene = new THREE.Scene();
-    pushScene.add(pushQuad);
-    const skyScene = new THREE.Scene();
-    skyScene.add(skyQuad);
-    scene.add(groundMesh);
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
 
-    const renderFrame = (now: number) => {
-      rafId = requestAnimationFrame(renderFrame);
-      const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
-      prevTime = now;
-      cameraController.update(dt);
+      const cur = propsRef.current;
+      const speedVal = clamp(cur.speed ?? DEFAULTS.speed, 0, 10) / 5;
+      const windVal = clamp(cur.wind ?? DEFAULTS.wind, 0, 10) / 5;
+      const hoverVal = clamp(cur.hover ?? DEFAULTS.hover, 0, 10) / 5;
+      const hazeVal = clamp(cur.haze ?? DEFAULTS.haze, 0, 10) / 5;
+      const blurVal = clamp(cur.depthBlur ?? DEFAULTS.depthBlur, 0, 10) / 5;
+      const cloudSpeedVal =
+        clamp(cur.cloudSpeed ?? DEFAULTS.cloudSpeed, 0, 10) / 5;
+      const cloudDir =
+        (cur.cloudDirection ?? DEFAULTS.cloudDirection) === 'left' ? -1 : 1;
 
-      const p = propsRef.current;
-      const speedK = clamp(p.speed ?? DEFAULTS.speed, 0, 10) / 10;
-      const windK = clamp(p.wind ?? DEFAULTS.wind, 0, 10) / 10;
-      const hoverK = clamp(p.hover ?? DEFAULTS.hover, 0, 10) / 10;
-      const hazeK = clamp(p.haze ?? DEFAULTS.haze, 0, 10) / 10;
-      const blurK = clamp(p.depthBlur ?? DEFAULTS.depthBlur, 0, 10) / 10;
-      const cSpeedK = clamp(p.cloudSpeed ?? DEFAULTS.cloudSpeed, 0, 10) / 10;
-      const cDir =
-        (p.cloudDirection ?? DEFAULTS.cloudDirection) === 'left' ? -1 : 1;
-      const hy = clamp(p.horizon ?? DEFAULTS.horizon, 30, 70) / 100;
-      const aspect = width / height;
+      simTime += rawDt * speedVal;
+      cloudShift += rawDt * cloudSpeedVal * cloudDir * 1.4;
 
-      simTime += dt * speedK * 2.2;
-      cloudShift += dt * cSpeedK * cDir * 1.4;
-
-      const dayCfg = { ...DEFAULT_DAY, ...(p.day ?? {}) };
+      const dayCfg = { ...DEFAULT_DAY, ...cur.day };
       const clock = dayCfg.cycle
-        ? (dayCfg.time + (now / 1000) * (24 / Math.max(5, dayCfg.length))) % 24
-        : dayCfg.time;
+        ? ((dayCfg.time + (now / 1000 / Math.max(5, dayCfg.length)) * 24) %
+            24 +
+            24) %
+          24
+        : ((dayCfg.time % 24) + 24) % 24;
 
-      // Day phase: 0 at noon (12), 1 at sunset/sunrise (18/6), 2 at midnight (0)
-      const phase = Math.abs(((clock - 12 + 24) % 24) - 12) / 6;
-      const dayToSunset = clamp(phase, 0, 1);
-      const sunsetToNight = clamp(phase - 1, 0, 1);
+      const isNight = clock < 5.5 || clock > 19.5 ? 1 : 0;
+      const isDay = clock >= 9 && clock <= 15.5 ? 1 : 0;
+      const gold = 1 - Math.max(isNight, isDay);
 
-      const skyTopUser = parseColor(p.sky?.top, hex(DEFAULT_SKY.top));
-      const skyHorUser = parseColor(p.sky?.horizon, hex(DEFAULT_SKY.horizon));
-      const skyGlowUser = parseColor(p.sky?.glow, hex(DEFAULT_SKY.glow));
+      const userSky = { ...DEFAULT_SKY, ...cur.sky };
+      const topCol = isNight
+        ? NIGHT_SKY.top
+        : isDay
+          ? DAY_SKY.top
+          : parseColor(userSky.top, hex(DEFAULT_SKY.top));
+      const horCol = isNight
+        ? NIGHT_SKY.horizon
+        : isDay
+          ? DAY_SKY.horizon
+          : parseColor(userSky.horizon, hex(DEFAULT_SKY.horizon));
+      const glowCol = isNight
+        ? NIGHT_SKY.glow
+        : isDay
+          ? DAY_SKY.glow
+          : parseColor(userSky.glow, hex(DEFAULT_SKY.glow));
 
-      const sunsetTop = mix(hex(DEFAULT_SKY.top), skyTopUser, 0.85);
-      const sunsetHor = mix(hex(DEFAULT_SKY.horizon), skyHorUser, 0.85);
-      const sunsetGlow = mix(hex(DEFAULT_SKY.glow), skyGlowUser, 0.85);
+      const lightCol = isNight
+        ? LIGHT_NIGHT
+        : isDay
+          ? LIGHT_DAY
+          : mix(LIGHT_DAY, [1.02, 0.94, 0.86], gold * 0.6);
+      const cloudLightCol = isNight
+        ? CLOUD_NIGHT
+        : isDay
+          ? CLOUD_DAY
+          : mix(CLOUD_DAY, glowCol, gold * 0.35);
 
-      const topCol =
-        phase <= 1
-          ? mix(DAY_SKY.top, sunsetTop, dayToSunset)
-          : mix(sunsetTop, NIGHT_SKY.top, sunsetToNight);
-      const horCol =
-        phase <= 1
-          ? mix(DAY_SKY.horizon, sunsetHor, dayToSunset)
-          : mix(sunsetHor, NIGHT_SKY.horizon, sunsetToNight);
-      const glowCol =
-        phase <= 1
-          ? mix(DAY_SKY.glow, sunsetGlow, dayToSunset)
-          : mix(sunsetGlow, NIGHT_SKY.glow, sunsetToNight);
-
-      const lightCol =
-        phase <= 1
-          ? mix(LIGHT_DAY, [1.02, 0.88, 0.8], dayToSunset)
-          : mix([1.02, 0.88, 0.8], LIGHT_NIGHT, sunsetToNight);
-      const cloudTint =
-        phase <= 1
-          ? mix(CLOUD_DAY, [1.0, 0.92, 0.88], dayToSunset)
-          : mix([1.0, 0.92, 0.88], CLOUD_NIGHT, sunsetToNight);
-
-      // Sun sets on left (-x in world) at sunset (18)
-      const sunArc = ((clock - 6 + 24) % 24) / 12;
-      const sunX = aspect * (0.85 - sunArc * 0.7);
-      const sunY =
-        hy * (0.14 + Math.sin(clamp(sunArc, 0, 1.3) * Math.PI) * 0.58);
-      const sunVisible = clock >= 5.2 && clock <= 19.2 ? 1 : 0;
-      const moonVisible = 1 - sunVisible;
-
-      // Update pointer spring grid
-      pushMat.uniforms.uPrev.value = rtA.texture;
-      pushMat.uniforms.uPointer.value.set(pointer.x, pointer.y);
-      pushMat.uniforms.uVel.value.set(pointer.vx, pointer.vy);
-      pushMat.uniforms.uStrength.value = hoverK * (pointer.down ? 1.85 : 1.0);
-      pushMat.uniforms.uDt.value = dt;
-      pointer.vx *= 0.82;
-      pointer.vy *= 0.82;
-
-      renderer.setRenderTarget(rtB);
-      renderer.clear();
-      renderer.render(pushScene, orthoCam);
-      renderer.setRenderTarget(null);
-
-      const tmp = rtA;
-      rtA = rtB;
-      rtB = tmp;
-
-      skyMat.uniforms.uAspect.value = aspect;
-      skyMat.uniforms.uHy.value = hy;
+      skyMat.uniforms.uHy.value = clamp(cur.horizon ?? DEFAULTS.horizon, 30, 70) / 100;
       skyMat.uniforms.uTop.value.setRGB(...topCol);
       skyMat.uniforms.uHor.value.setRGB(...horCol);
       skyMat.uniforms.uGlow.value.setRGB(...glowCol);
-      skyMat.uniforms.uSunPos.value.set(sunX, sunY);
-      skyMat.uniforms.uSunK.value = sunVisible;
-      skyMat.uniforms.uMoonPos.value.set(aspect * 0.78, hy * 0.24);
-      skyMat.uniforms.uMoonK.value = moonVisible;
-      skyMat.uniforms.uGold.value = 1 - sunsetToNight;
-      skyMat.uniforms.uNight.value = sunsetToNight;
+      skyMat.uniforms.uGold.value = gold;
+      skyMat.uniforms.uNight.value = isNight;
+      skyMat.uniforms.uSunK.value = isNight ? 0 : 1;
+      skyMat.uniforms.uMoonK.value = isNight ? 1 : 0;
       skyMat.uniforms.uTime.value = simTime;
       skyMat.uniforms.uClock.value = clock;
 
-      const sunNdcX = (sunX / aspect) * 2 - 1;
-      const sunNdcY = 1 - (sunY / hy) * 2;
+      pushMat.uniforms.uPrev.value = rtA.texture;
+      pushMat.uniforms.uPointer.value.copy(pointer);
+      pushMat.uniforms.uVel.value.copy(vel);
+      pushMat.uniforms.uStrength.value = hoverVal;
+      pushMat.uniforms.uDt.value = rawDt;
+      vel.multiplyScalar(0.85);
+
+      renderer.setRenderTarget(rtB);
+      renderer.clear();
+      renderer.render(pushQuad, camera);
+      renderer.setRenderTarget(null);
+
+      const tmpRt = rtA;
+      rtA = rtB;
+      rtB = tmpRt;
 
       groundMat.uniforms.uGlow.value.setRGB(...glowCol);
       groundMat.uniforms.uLight.value.setRGB(...lightCol);
-      groundMat.uniforms.uHazeA.value.setRGB(...C.hazeGold);
-      groundMat.uniforms.uHazeB.value.setRGB(...C.hazeSun);
-      groundMat.uniforms.uHazeK.value = 0.006 + hazeK * 0.028;
-      groundMat.uniforms.uSunNdc.value.set(sunNdcX, sunNdcY);
-      groundMat.uniforms.uAspect.value = aspect;
+      groundMat.uniforms.uHazeK.value = 0.015 * hazeVal;
 
-      for (const m of voxelMats) {
+      for (const m of [mainMat, softMat, nearMat, cloudMat]) {
         m.uniforms.uTime.value = simTime;
-        m.uniforms.uWind.value = windK;
-        m.uniforms.uAspect.value = aspect;
+        m.uniforms.uWind.value = windVal;
         m.uniforms.uPush.value = rtA.texture;
         m.uniforms.uCloudShift.value = cloudShift;
-        m.uniforms.uCloudWrap.value = cloudWrap;
         m.uniforms.uGlow.value.setRGB(...glowCol);
         m.uniforms.uLight.value.setRGB(...lightCol);
-        m.uniforms.uCloudLight.value.setRGB(...cloudTint);
-        m.uniforms.uCloudWhite.value = 1 - dayToSunset;
-        m.uniforms.uHazeA.value.setRGB(...C.hazeGold);
-        m.uniforms.uHazeB.value.setRGB(...C.hazeSun);
-        m.uniforms.uHazeK.value = 0.006 + hazeK * 0.028;
-        m.uniforms.uSunNdc.value.set(sunNdcX, sunNdcY);
+        m.uniforms.uCloudLight.value.setRGB(...cloudLightCol);
+        m.uniforms.uHazeK.value = 0.015 * hazeVal;
       }
-      matSoft.uniforms.uSoftK.value = 0.2 + blurK * 0.5;
-      matNear.uniforms.uSoftK.value = 0.45 + blurK * 0.85;
+
+      softMat.uniforms.uSoftK.value = 0.6 * blurVal;
+      nearMat.uniforms.uSoftK.value = 0.25 * blurVal;
+
+      cameraController.update(rawDt);
 
       renderer.clear();
-      renderer.render(skyScene, orthoCam);
-      if (meshCloud) renderer.render(meshCloud, camera);
-      renderer.render(groundMesh, camera);
-      if (meshMain) renderer.render(meshMain, camera);
-      if (meshSoft) renderer.render(meshSoft, camera);
-      if (meshNear) renderer.render(meshNear, camera);
+      renderer.render(skyQuad, camera);
+      renderer.render(scene, camera);
     };
 
-    rafId = requestAnimationFrame(renderFrame);
+    rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      window.removeEventListener('resize', applySize);
+      container.removeEventListener('pointermove', onPointerMove);
+      container.removeEventListener('pointerleave', onPointerLeave);
       cameraController.dispose();
-      ro.disconnect();
-      dom.removeEventListener('pointermove', onPointerMove);
-      dom.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointerup', onPointerUp);
-      dom.removeEventListener('pointerleave', onPointerLeave);
-      [meshMain, meshSoft, meshCloud, meshNear].forEach((m) => {
-        if (m) (m.geometry as THREE.BufferGeometry).dispose();
-      });
-      quadGeo.dispose();
-      groundGeo.dispose();
-      skyMat.dispose();
-      groundMat.dispose();
-      pushMat.dispose();
-      voxelMats.forEach((m) => m.dispose());
       rtA.dispose();
       rtB.dispose();
+      quadGeo.dispose();
+      groundGeo.dispose();
+      pushMat.dispose();
+      skyMat.dispose();
+      groundMat.dispose();
+      mainMat.dispose();
+      softMat.dispose();
+      nearMat.dispose();
+      cloudMat.dispose();
       renderer.dispose();
     };
   }, []);
@@ -1548,7 +1468,7 @@ export default function MeadowBlush(props: MeadowBlushProps) {
         position: 'relative',
         width: '100%',
         height: '100%',
-        minHeight: '360px',
+        overflow: 'hidden',
         ...style,
       }}
     />
