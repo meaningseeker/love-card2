@@ -143,20 +143,20 @@ export default function App() {
           z-index: 1;
           min-height: 100svh;
           width: 100%;
-          padding: 100px 32px 18px;
+          padding: 56px 24px;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          gap: 20px;
+          gap: 14px;
           transform: translateY(-10px);
         }
 
         .letter-card {
           width: 100%;
-          max-width: 440px;
-          min-height: 520px;
-          padding: 34px 28px;
+          max-width: 280px;
+          min-height: 340px;
+          padding: 18px 16px;
           position: relative;
           display: flex;
           flex-direction: column;

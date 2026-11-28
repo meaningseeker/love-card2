@@ -1127,8 +1127,8 @@ export default function MeadowBlush(props: MeadowBlushProps) {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 300);
     camera.rotation.order = 'YXZ';
-    camera.position.set(-12.3881, 1.8036, -104.8212);
-    camera.rotation.set(-0.0239, -3.2085, 0.0000);
+    camera.position.set(-3.9870, 4.2485, 13.3082);
+    camera.rotation.set(-0.1487, -6.5593, 0.0000);
     const cameraController = new CameraController(camera);
 
     const quadGeo = new THREE.PlaneGeometry(2, 2);
