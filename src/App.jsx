@@ -2,42 +2,89 @@ import { useRef, useState } from 'react';
 import './App.css';
 import MeadowBlush from './components/MeadowBlush';
 
+function getVocative(name) {
+  const trimmed = name.trim();
+  if (!trimmed) return '';
+
+  const lastChar = trimmed[trimmed.length - 1];
+  const code = lastChar.charCodeAt(0);
+
+  if (code >= 0xAC00 && code <= 0xD7A3) {
+    const hasFinalConsonant = (code - 0xAC00) % 28 !== 0;
+    return trimmed + (hasFinalConsonant ? '아' : '야');
+  }
+
+  return trimmed + '야';
+}
+
 export default function App() {
   const audioRef = useRef(null);
   const [opened, setOpened] = useState(false);
-  const [musicPlaying, setMusicPlaying] = useState(false);
-  const [musicError, setMusicError] = useState(false);
 
-  const openLetter = async () => {
-    setOpened(true);
-
-    if (!audioRef.current) return;
-
-    audioRef.current.volume = 0.09;
-
+  const [cardData] = useState(() => {
     try {
-      await audioRef.current.play();
-      setMusicPlaying(true);
-      setMusicError(false);
-    } catch (error) {
-      setMusicError(true);
+      const params = new URLSearchParams(
+        window.location.hash.slice(1)
+      );
+
+      const raw = params.get('card');
+      if (!raw) return null;
+
+      const parsed = JSON.parse(raw);
+
+      if (
+        typeof parsed.name !== 'string' ||
+        typeof parsed.message !== 'string' ||
+        !parsed.name.trim() ||
+        !parsed.message.trim()
+      ) {
+        return null;
+      }
+
+      return {
+        name: parsed.name.trim(),
+        message: parsed.message.trim()
+      };
+    } catch {
+      return null;
     }
+  });
+
+  const [recipientName, setRecipientName] = useState('');
+  const [letterMessage, setLetterMessage] = useState('');
+  const [generatedLink, setGeneratedLink] = useState('');
+  const [copyMessage, setCopyMessage] = useState('');
+
+  const displayName = cardData?.name || '';
+  const vocativeName = getVocative(displayName);
+  const messageLines = (cardData?.message || '').split('\n');
+
+  const createShareLink = () => {
+    const name = recipientName.trim();
+    const message = letterMessage.trim();
+
+    if (!name || !message) return;
+
+    const payload = { v: 1, name, message };
+    const encoded = encodeURIComponent(JSON.stringify(payload));
+
+    const shareUrl =
+      window.location.origin +
+      window.location.pathname +
+      window.location.search +
+      '#card=' +
+      encoded;
+
+    setGeneratedLink(shareUrl);
+    setCopyMessage('');
   };
 
-  const toggleMusic = async () => {
-    if (!audioRef.current) return;
-
-    if (musicPlaying) {
-      audioRef.current.pause();
-      setMusicPlaying(false);
-    } else {
-      try {
-        await audioRef.current.play();
-        setMusicPlaying(true);
-        setMusicError(false);
-      } catch (error) {
-        setMusicError(true);
-      }
+  const copyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(generatedLink);
+      setCopyMessage('링크를 복사했어요.');
+    } catch {
+      setCopyMessage('복사할 수 없어요. 링크를 직접 선택해 복사해 주세요.');
     }
   };
 
@@ -49,68 +96,129 @@ export default function App() {
         <MeadowBlush />
       </div>
 
-      <div className="love-overlay">
-        <section className={`letter-card ${opened ? 'opened' : ''}`}>
-          <div className="card-top">
-            <span>A LITTLE LETTER FOR YOU</span>
-            <div className="heart">♥</div>
-          </div>
-
-          {!opened ? (
-            <div className="closed-letter">
-              <p className="small-intro">세상에서 가장 소중한 사람에게</p>
-
-              <h1>예린누나</h1>
-
-              <div className="gold-line" />
-
-              <p className="preview">전하고 싶은 마음이 있어.</p>
-
-              <button className="open-button" onClick={openLetter}>
-                ♥ 편지 열어보기
-              </button>
-
-              <p className="hint">작은 편지에 마음을 담았어요</p>
+      {cardData ? (
+        <div className="love-overlay">
+          <section className={`letter-card ${opened ? 'opened' : ''}`}>
+            <div className="card-top">
+              <span>A LITTLE LETTER FOR YOU</span>
+              <div className="heart">♥</div>
             </div>
-          ) : (
-            <div className="opened-letter">
-              <p className="small-intro reveal delay-1">TO. 예린누나</p>
 
-              <h1 className="reveal delay-2">예린누나</h1>
-
-              <div className="gold-line reveal delay-2" />
-
-              <div className="message reveal delay-3">
-                <p>내가</p>
-                <p>너무너무</p>
-                <p className="highlight">좋아해 !!</p>
-              </div>
-
-              <p className="english reveal delay-4">
-                You make my little world brighter.
-              </p>
-
-              <div className="signature reveal delay-4">
-                WITH LOVE <span>♥</span>
-              </div>
-
-              <button className="music-button" onClick={toggleMusic}>
-                {musicPlaying ? '♫ 음악 잠시 멈추기' : '♫ 음악 다시 듣기'}
-              </button>
-
-              {musicError && (
-                <p className="music-error">
-                  음악을 재생할 수 없어요. 파일 이름과 위치를 확인해 주세요.
+            {!opened ? (
+              <div className="closed-letter">
+                <p className="small-intro handwriting">
+                  내가 너무너무 좋아하는 사람에게
                 </p>
-              )}
-            </div>
-          )}
-        </section>
 
-        <p className="bottom-caption">
-          SOME FEELINGS DESERVE A LITTLE MORE SPACE.
-        </p>
-      </div>
+                <h1 className="handwriting">{vocativeName}</h1>
+
+                <div className="gold-line" />
+
+                <p className="preview handwriting">{vocativeName} 있잖아...!</p>
+
+                <button
+                  className="open-button"
+                  onClick={() => {
+                    setOpened(true);
+                    if (audioRef.current) audioRef.current.volume = 0.09;
+                    audioRef.current?.play();
+                  }}
+                >
+                  ♥ 편지 열어보기
+                </button>
+
+                <p className="hint">작은 편지에 마음을 담았어요</p>
+              </div>
+            ) : (
+              <div className="opened-letter">
+                <p className="small-intro reveal delay-1">TO. {displayName}</p>
+
+                <h1 className="reveal delay-2 handwriting">{vocativeName}</h1>
+
+                <div className="gold-line reveal delay-2" />
+
+                <div className="message reveal delay-3">
+                  {messageLines.map((line, index) => (
+                    <p
+                      key={index}
+                      className={
+                        index === messageLines.length - 1 ? 'highlight' : ''
+                      }
+                    >
+                      {line || '\u00A0'}
+                    </p>
+                  ))}
+                </div>
+
+                <p className="english reveal delay-4">
+                  You make my little world brighter.
+                </p>
+
+                <div className="signature reveal delay-4">
+                  WITH LOVE <span>♥</span>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <p className="bottom-caption">
+            SOME FEELINGS DESERVE A LITTLE MORE SPACE.
+          </p>
+        </div>
+      ) : (
+        <div className="author-overlay">
+          <section className="author-card">
+            <p className="author-kicker">A LITTLE LETTER FOR YOU</p>
+            <h1>마음을 담아 편지를 써보세요</h1>
+            <p className="author-description">
+              이름과 전하고 싶은 말을 적으면 나만의 편지 링크가 만들어져요.
+            </p>
+
+            <label htmlFor="recipient-name">받는 사람 이름</label>
+            <input
+              id="recipient-name"
+              className="author-input"
+              type="text"
+              placeholder="예: 예린"
+              value={recipientName}
+              maxLength={30}
+              onChange={(e) => setRecipientName(e.target.value)}
+            />
+
+            <label htmlFor="letter-message">편지 내용</label>
+            <textarea
+              id="letter-message"
+              className="author-textarea"
+              placeholder={'예시)\n내가\n너무너무\n좋아해 !!'}
+              value={letterMessage}
+              maxLength={1000}
+              onChange={(e) => setLetterMessage(e.target.value)}
+            />
+
+            <button
+              className="author-submit"
+              onClick={createShareLink}
+              disabled={!recipientName.trim() || !letterMessage.trim()}
+            >
+              편지 링크 만들기
+            </button>
+
+            {generatedLink && (
+              <div className="generated-link">
+                <p>편지 링크가 만들어졌어요!</p>
+                <input
+                  type="text"
+                  readOnly
+                  value={generatedLink}
+                  onFocus={(e) => e.target.select()}
+                />
+                <button onClick={copyShareLink}>링크 복사하기</button>
+                <span>{copyMessage}</span>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       <style>{`
         * {
@@ -121,14 +229,15 @@ export default function App() {
           position: relative;
           width: 100%;
           min-height: 100svh;
-          overflow: hidden;
+          overflow-x: clip;
+          overflow-y: visible;
           background: #e8d9c8;
           isolation: isolate;
         }
 
         .meadow-background {
           position: fixed;
-          inset: -30px 0 0 0;
+          inset: -30px 0 -100px 0;
           z-index: 0;
           transform: translateY(-100px);
         }
@@ -149,7 +258,7 @@ export default function App() {
           align-items: center;
           justify-content: center;
           gap: 14px;
-          transform: translateY(-10px);
+          transform: none;
         }
 
         .letter-card {
@@ -390,14 +499,202 @@ export default function App() {
           }
         }
 
-        @media (max-height: 650px) {
+
+        /* 모바일 화면 잘림 방지 */
+        @media (max-width: 600px) {
+          .love-page {
+            min-height: 100vh;
+            min-height: 100svh;
+            height: auto;
+            overflow-x: clip;
+            overflow-y: visible;
+          }
+
           .love-overlay {
-            padding-top: 16px;
-            padding-bottom: 16px;
+            width: 100%;
+            min-height: 100svh;
+            height: auto;
+            padding: 24px 14px max(28px, env(safe-area-inset-bottom));
+            justify-content: center;
+            transform: none;
+            gap: 14px;
           }
 
           .letter-card {
-            min-height: 460px;
+            width: 100%;
+            max-width: 280px;
+            min-height: 0;
+            flex-shrink: 0;
+          }
+
+          .bottom-caption {
+            flex-shrink: 0;
+            margin-bottom: 8px;
+          }
+        }
+
+        @media (max-height: 650px) {
+          .love-overlay {
+            justify-content: center;
+            transform: none;
+            padding-top: 16px;
+          }
+
+          .letter-card {
+            min-height: 0;
+          }
+        }
+
+
+
+        /* 모바일 3D 초원 배경 잘림 방지 */
+        @media (max-width: 600px) {
+          .meadow-background {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            transform: none;
+          }
+
+          .meadow-background > * {
+            width: 100%;
+            height: 100%;
+          }
+        }
+
+        .author-overlay {
+          position: relative;
+          z-index: 1;
+          min-height: 100svh;
+          width: 100%;
+          padding: 40px 18px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .author-card {
+          width: 100%;
+          max-width: 520px;
+          padding: 34px 28px;
+          border: 1px solid rgba(181, 146, 91, 0.55);
+          border-radius: 8px;
+          background: linear-gradient(145deg, #fffdf6, #f8efdf);
+          box-shadow: 0 25px 70px rgba(57, 37, 28, 0.22);
+          color: #594638;
+        }
+
+        .author-kicker {
+          color: #a58b65;
+          font-size: 10px;
+          letter-spacing: 4px;
+          text-align: center;
+        }
+
+        .author-card h1 {
+          margin: 24px 0 12px;
+          text-align: center;
+          font-family: Georgia, serif;
+          font-size: 25px;
+          font-weight: 400;
+        }
+
+        .author-description {
+          margin: 0 0 30px;
+          color: #927e6c;
+          font-size: 13px;
+          line-height: 1.7;
+          text-align: center;
+        }
+
+        .author-card label {
+          display: block;
+          margin: 18px 0 9px;
+          color: #705747;
+          font-size: 13px;
+        }
+
+        .author-input,
+        .author-textarea,
+        .generated-link input {
+          width: 100%;
+          padding: 13px 14px;
+          border: 1px solid #dfd0bb;
+          border-radius: 5px;
+          background: rgba(255,255,255,0.72);
+          color: #594638;
+          font: inherit;
+          font-size: 14px;
+          outline: none;
+        }
+
+        .author-input:focus,
+        .author-textarea:focus {
+          border-color: #a68963;
+        }
+
+        .author-textarea {
+          min-height: 180px;
+          resize: vertical;
+          line-height: 1.8;
+        }
+
+        .author-input::placeholder,
+        .author-textarea::placeholder {
+          color: #b9aa99;
+          opacity: 1;
+        }
+
+        .author-submit,
+        .generated-link button {
+          width: 100%;
+          margin-top: 22px;
+          padding: 13px 18px;
+          border: 1px solid #a68963;
+          border-radius: 6px;
+          background: #7c624e;
+          color: #fdfbf7;
+          font-size: 14px;
+          cursor: pointer;
+        }
+
+        .author-submit:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+
+        .generated-link {
+          margin-top: 24px;
+          padding-top: 20px;
+          border-top: 1px solid #dfd0bb;
+        }
+
+        .generated-link p {
+          color: #705747;
+          font-size: 14px;
+        }
+
+        .generated-link input {
+          font-size: 11px;
+        }
+
+        .generated-link span {
+          display: block;
+          margin-top: 10px;
+          color: #927e6c;
+          font-size: 12px;
+          text-align: center;
+        }
+
+        @media (max-width: 600px) {
+          .author-overlay {
+            padding: 24px 14px;
+          }
+
+          .author-card {
+            padding: 28px 20px;
           }
         }
 

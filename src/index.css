@@ -178,3 +178,16 @@ code {
     overflow-x: hidden;
   }
 }
+
+
+
+
+/* 고백 문구에만 나눔손글씨 */
+.message p {
+  font-family: 'Nanum Pen Script', cursive;
+}
+
+/* 지정한 문구에만 연성체 */
+.handwriting {
+  font-family: 'Yeon Sung', cursive;
+}
