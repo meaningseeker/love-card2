@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './App.css';
 import MeadowBlush from './components/MeadowBlush';
 
@@ -19,7 +19,14 @@ function getVocative(name) {
 
 export default function App() {
   const audioRef = useRef(null);
+  const cameraControllerRef = useRef(null);
   const [opened, setOpened] = useState(false);
+  const [isPositioning, setIsPositioning] = useState(false);
+  const [savedCamera, setSavedCamera] = useState(null);
+
+  useEffect(() => {
+    cameraControllerRef.current?.setMovementEnabled(isPositioning);
+  }, [isPositioning]);
 
   const [cardData] = useState(() => {
     try {
@@ -41,9 +48,20 @@ export default function App() {
         return null;
       }
 
+      const camera = parsed.camera;
+      const validCamera =
+        camera &&
+        Array.isArray(camera.position) &&
+        camera.position.length === 3 &&
+        camera.position.every(Number.isFinite) &&
+        Array.isArray(camera.rotation) &&
+        camera.rotation.length === 3 &&
+        camera.rotation.every(Number.isFinite);
+
       return {
         name: parsed.name.trim(),
-        message: parsed.message.trim()
+        message: parsed.message.trim(),
+        camera: validCamera ? camera : null
       };
     } catch {
       return null;
@@ -65,7 +83,12 @@ export default function App() {
 
     if (!name || !message) return;
 
-    const payload = { v: 1, name, message };
+    const payload = {
+      v: 1,
+      name,
+      message,
+      camera: savedCamera
+    };
     const encoded = encodeURIComponent(JSON.stringify(payload));
 
     const shareUrl =
@@ -93,10 +116,58 @@ export default function App() {
       <audio ref={audioRef} src="/love.mp3" loop preload="auto" />
 
       <div className="meadow-background">
-        <MeadowBlush />
+        <MeadowBlush
+          initialCamera={cardData?.camera || undefined}
+          onCameraReady={(controller) => {
+            cameraControllerRef.current = controller;
+            controller?.setMovementEnabled(isPositioning);
+          }}
+        />
       </div>
 
-      {cardData ? (
+      {!cardData && isPositioning ? (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10000,
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'center',
+            padding: '36px 20px',
+            pointerEvents: 'none'
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              const pose = cameraControllerRef.current?.getPose();
+              if (!pose) {
+                alert('카메라를 불러오는 중이에요. 잠시 후 다시 눌러 주세요.');
+                return;
+              }
+              setSavedCamera(pose);
+              setGeneratedLink('');
+              setCopyMessage('');
+              setIsPositioning(false);
+            }}
+            style={{
+              pointerEvents: 'auto',
+              border: '1px solid rgba(255,255,255,0.8)',
+              borderRadius: '999px',
+              padding: '16px 28px',
+              background: 'rgba(255,255,255,0.92)',
+              color: '#79565b',
+              fontSize: '16px',
+              fontWeight: 700,
+              boxShadow: '0 8px 30px rgba(60,35,35,0.18)',
+              cursor: 'pointer'
+            }}
+          >
+            이 위치에 편지 놓기
+          </button>
+        </div>
+      ) : cardData ? (
         <div className="love-overlay">
           <section className={`letter-card ${opened ? 'opened' : ''}`}>
             <div className="card-top">
@@ -168,10 +239,38 @@ export default function App() {
       ) : (
         <div className="author-overlay">
           <section className="author-card">
+            {savedCamera && (
+              <p
+                style={{
+                  margin: '0 0 18px',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  background: 'rgba(232, 242, 230, 0.8)',
+                  color: '#66836b',
+                  fontSize: '13px',
+                  lineHeight: 1.6,
+                  textAlign: 'center'
+                }}
+              >
+                ✓ 이제 편지는 설정한 위치에서 펼쳐질 거예요!
+              </p>
+            )}
+
             <p className="author-kicker">A LITTLE LETTER FOR YOU</p>
             <h1>마음을 담아 편지를 써보세요</h1>
             <p className="author-description">
               이름과 전하고 싶은 말을 적으면 나만의 편지 링크가 만들어져요.
+            </p>
+
+            <p
+              style={{
+                margin: '-8px 0 20px',
+                color: '#987d7d',
+                fontSize: '12px',
+                lineHeight: 1.7
+              }}
+            >
+              ※ 위치 지정은 컴퓨터에서만 가능해요. 오른쪽 버튼을 눌러 꽃밭 속 원하는 장소로 이동해 보세요.
             </p>
 
             <label htmlFor="recipient-name">받는 사람 이름</label>
@@ -217,6 +316,46 @@ export default function App() {
               </div>
             )}
           </section>
+
+          <button
+            type="button"
+            aria-label="편지 위치 지정하기"
+            title="편지 위치 지정하기"
+            onClick={() => setIsPositioning(true)}
+            style={{
+              position: 'fixed',
+              zIndex: 30,
+              right: 'clamp(16px, 4vw, 42px)',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              width: '62px',
+              height: '62px',
+              borderRadius: '50%',
+              border: '1px solid rgba(255,255,255,0.9)',
+              background: 'rgba(255,250,248,0.94)',
+              color: '#9b6f73',
+              boxShadow: '0 8px 28px rgba(65,42,42,0.2)',
+              fontSize: '29px',
+              cursor: 'pointer',
+              display: 'grid',
+              placeItems: 'center'
+            }}
+          >
+            <svg
+  width="27"
+  height="27"
+  viewBox="0 0 24 24"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+  aria-hidden="true"
+>
+  <path
+    d="M20 10C20 15.2 12 22 12 22S4 15.2 4 10a8 8 0 1 1 16 0Z"
+    fill="#D98291"
+  />
+  <circle cx="12" cy="10" r="2.8" fill="white"/>
+</svg>
+          </button>
         </div>
       )}
 

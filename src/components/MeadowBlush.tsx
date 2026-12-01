@@ -23,6 +23,11 @@ export interface DayCycle {
   length: number;
 }
 
+export interface CameraPose {
+  position: [number, number, number];
+  rotation: [number, number, number];
+}
+
 export interface MeadowBlushProps {
   /** How many flowers grow in the field, 0-10. 0 leaves only grass. */
   flowers?: number;
@@ -54,6 +59,8 @@ export interface MeadowBlushProps {
   day?: Partial<DayCycle>;
   style?: CSSProperties;
   className?: string;
+  initialCamera?: CameraPose;
+  onCameraReady?: (controller: CameraController | null) => void;
 }
 
 const DEFAULT_SKY: Sky = {
@@ -1127,9 +1134,17 @@ export default function MeadowBlush(props: MeadowBlushProps) {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 300);
     camera.rotation.order = 'YXZ';
-    camera.position.set(0.5300, 4.2485, 7.3357);
-    camera.rotation.set(-0.1394, -6.5332, 0.0000);
+    camera.position.set(0.53, 4.2485, 7.3357);
+    camera.rotation.set(-0.1394, -6.5332, 0.0);
+
+    const initialCamera = propsRef.current.initialCamera;
+    if (initialCamera) {
+      camera.position.set(...initialCamera.position);
+      camera.rotation.set(...initialCamera.rotation);
+    }
+
     const cameraController = new CameraController(camera);
+    propsRef.current.onCameraReady?.(cameraController);
 
     const quadGeo = new THREE.PlaneGeometry(2, 2);
 
@@ -1185,7 +1200,10 @@ export default function MeadowBlush(props: MeadowBlushProps) {
     const p0 = propsRef.current;
     const initRect = container.getBoundingClientRect();
     const initW = Math.max(1, Math.floor(initRect.width || window.innerWidth));
-    const initH = Math.max(1, Math.floor(initRect.height || window.innerHeight));
+    const initH = Math.max(
+      1,
+      Math.floor(initRect.height || window.innerHeight),
+    );
 
     const built = buildMeadow(initW, initH, {
       flowers: p0.flowers ?? DEFAULTS.flowers,
@@ -1346,8 +1364,8 @@ export default function MeadowBlush(props: MeadowBlushProps) {
 
       const dayCfg = { ...DEFAULT_DAY, ...cur.day };
       const clock = dayCfg.cycle
-        ? ((dayCfg.time + (now / 1000 / Math.max(5, dayCfg.length)) * 24) %
-            24 +
+        ? (((dayCfg.time + (now / 1000 / Math.max(5, dayCfg.length)) * 24) %
+            24) +
             24) %
           24
         : ((dayCfg.time % 24) + 24) % 24;
@@ -1384,7 +1402,8 @@ export default function MeadowBlush(props: MeadowBlushProps) {
           ? CLOUD_DAY
           : mix(CLOUD_DAY, glowCol, gold * 0.35);
 
-      skyMat.uniforms.uHy.value = clamp(cur.horizon ?? DEFAULTS.horizon, 30, 70) / 100;
+      skyMat.uniforms.uHy.value =
+        clamp(cur.horizon ?? DEFAULTS.horizon, 30, 70) / 100;
       skyMat.uniforms.uTop.value.setRGB(...topCol);
       skyMat.uniforms.uHor.value.setRGB(...horCol);
       skyMat.uniforms.uGlow.value.setRGB(...glowCol);
@@ -1444,6 +1463,7 @@ export default function MeadowBlush(props: MeadowBlushProps) {
       window.removeEventListener('resize', applySize);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerleave', onPointerLeave);
+      propsRef.current.onCameraReady?.(null);
       cameraController.dispose();
       rtA.dispose();
       rtB.dispose();

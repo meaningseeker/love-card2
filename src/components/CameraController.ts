@@ -13,6 +13,8 @@ export class CameraController {
   private jumpOffset = 0;
   private jumpCount = 0;
   private unlocked = false;
+  private movementEnabled = false;
+  private positioningGuide?: HTMLDivElement;
 
   private forward = new THREE.Vector3();
   private right = new THREE.Vector3();
@@ -189,6 +191,110 @@ export class CameraController {
     console.groupEnd();
   }
 
+  getPose() {
+    return {
+      position: [
+        this.camera.position.x,
+        this.camera.position.y,
+        this.camera.position.z,
+      ],
+      rotation: [
+        this.camera.rotation.x,
+        this.camera.rotation.y,
+        this.camera.rotation.z,
+      ],
+    };
+  }
+
+  setPose(pose: {
+    position: [number, number, number];
+    rotation: [number, number, number];
+  }) {
+    this.camera.position.set(...pose.position);
+    this.camera.rotation.set(...pose.rotation);
+    this.camera.updateMatrixWorld(true);
+  }
+
+  setMovementEnabled(enabled: boolean) {
+    this.movementEnabled = enabled;
+
+    if (!enabled) {
+      this.keys.clear();
+
+      this.positioningGuide?.remove();
+      this.positioningGuide = undefined;
+    } else {
+      if (!this.positioningGuide) {
+        const guide = document.createElement('div');
+
+        guide.innerHTML = `
+          <div style="
+            font-size: 11px;
+            letter-spacing: 2px;
+            margin-bottom: 16px;
+            color: rgba(255,255,255,0.48);
+          ">LOCATION GUIDE</div>
+
+          <div style="
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: rgba(255,255,255,0.72);
+          ">이동 방법</div>
+
+          <div style="
+            font-size: 13px;
+            line-height: 2;
+            color: rgba(255,255,255,0.58);
+          ">
+            WASD로 이동해 보세요!
+          </div>
+
+          <div style="
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 18px;
+            margin-bottom: 8px;
+            color: rgba(255,255,255,0.72);
+          ">시점 조절</div>
+
+          <div style="
+            font-size: 13px;
+            line-height: 1.8;
+            color: rgba(255,255,255,0.58);
+          ">
+            방향키로 시점을<br/>조절해 보세요!
+          </div>
+        `;
+
+        Object.assign(guide.style, {
+          position: 'fixed',
+          top: '50%',
+          right: '32px',
+          transform: 'translateY(-50%)',
+          zIndex: '99990',
+          width: '190px',
+          padding: '22px 20px',
+          borderRadius: '16px',
+          background: 'rgba(20, 30, 25, 0.20)',
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
+          pointerEvents: 'none',
+          fontFamily: 'inherit',
+          textAlign: 'left',
+          boxSizing: 'border-box',
+        });
+
+        document.body.appendChild(guide);
+        this.positioningGuide = guide;
+      }
+    }
+
+    console.log(
+      enabled ? '[CameraController] 이동 활성화' : '[CameraController] 이동 잠금'
+    );
+  }
+
   private onKeyDown = (event: KeyboardEvent) => {
     const key = event.key.toLowerCase();
 
@@ -236,6 +342,10 @@ export class CameraController {
       return;
     }
 
+    if (!this.movementEnabled) {
+      return;
+    }
+
     if (key === ' ' && !event.repeat) {
       const maxJumps = this.unlocked ? 2 : 1;
 
@@ -258,6 +368,11 @@ export class CameraController {
   };
 
   update(dt: number) {
+    if (!this.movementEnabled) {
+      this.keys.clear();
+      return;
+    }
+
     const speed =
       this.moveSpeed * (this.keys.has('shift') ? this.sprintMultiplier : 1);
 
