@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { or } from 'three/tsl';
 
 export class CameraController {
   private keys = new Set<string>();
@@ -150,7 +151,6 @@ export class CameraController {
     animation.onfinish = () => cloud.remove();
   }
 
-
   private logCameraSettings() {
     this.camera.updateMatrixWorld(true);
 
@@ -163,13 +163,19 @@ export class CameraController {
 
     console.group('📷 CAMERA SETTINGS');
     console.log('Position:', {
-      x: p.x, y: p.y, z: p.z
+      x: p.x,
+      y: p.y,
+      z: p.z,
     });
     console.log('Rotation (radians):', {
-      x: r.x, y: r.y, z: r.z
+      x: r.x,
+      y: r.y,
+      z: r.z,
     });
     console.log('Rotation (degrees):', {
-      x: degrees(r.x), y: degrees(r.y), z: degrees(r.z)
+      x: degrees(r.x),
+      y: degrees(r.y),
+      z: degrees(r.z),
     });
     console.log('Rotation order:', r.order);
     console.log('Look direction:', direction);
@@ -178,15 +184,15 @@ export class CameraController {
       aspect: this.camera.aspect,
       near: this.camera.near,
       far: this.camera.far,
-      zoom: this.camera.zoom
+      zoom: this.camera.zoom,
     });
 
     console.log('복사용 코드:');
     console.log(
-      `camera.position.set(${p.x.toFixed(4)}, ${p.y.toFixed(4)}, ${p.z.toFixed(4)});`
+      `camera.position.set(${p.x.toFixed(4)}, ${p.y.toFixed(4)}, ${p.z.toFixed(4)});`,
     );
     console.log(
-      `camera.rotation.set(${r.x.toFixed(4)}, ${r.y.toFixed(4)}, ${r.z.toFixed(4)});`
+      `camera.rotation.set(${r.x.toFixed(4)}, ${r.y.toFixed(4)}, ${r.z.toFixed(4)});`,
     );
     console.groupEnd();
   }
@@ -291,7 +297,9 @@ export class CameraController {
     }
 
     console.log(
-      enabled ? '[CameraController] 이동 활성화' : '[CameraController] 이동 잠금'
+      enabled
+        ? '[CameraController] 이동 활성화'
+        : '[CameraController] 이동 잠금',
     );
   }
 
@@ -302,7 +310,6 @@ export class CameraController {
       this.logCameraSettings();
       return;
     }
-
 
     if (
       [
@@ -412,16 +419,16 @@ export class CameraController {
       -Math.sin(this.camera.rotation.y),
     );
 
-    if (this.keys.has('w')) {
+    if (this.keys.has('w') || this.keys.has('ㅈ')) {
       this.camera.position.addScaledVector(this.forward, speed * dt);
     }
-    if (this.keys.has('s')) {
+    if (this.keys.has('s') || this.keys.has('ㄴ')) {
       this.camera.position.addScaledVector(this.forward, -speed * dt);
     }
-    if (this.keys.has('a')) {
+    if (this.keys.has('a') || this.keys.has('ㅁ')) {
       this.camera.position.addScaledVector(this.right, -speed * dt);
     }
-    if (this.keys.has('d')) {
+    if (this.keys.has('d') || this.keys.has('ㅇ')) {
       this.camera.position.addScaledVector(this.right, speed * dt);
     }
 

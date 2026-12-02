@@ -9,8 +9,8 @@ function getVocative(name) {
   const lastChar = trimmed[trimmed.length - 1];
   const code = lastChar.charCodeAt(0);
 
-  if (code >= 0xAC00 && code <= 0xD7A3) {
-    const hasFinalConsonant = (code - 0xAC00) % 28 !== 0;
+  if (code >= 0xac00 && code <= 0xd7a3) {
+    const hasFinalConsonant = (code - 0xac00) % 28 !== 0;
     return trimmed + (hasFinalConsonant ? '아' : '야');
   }
 
@@ -30,9 +30,7 @@ export default function App() {
 
   const [cardData] = useState(() => {
     try {
-      const params = new URLSearchParams(
-        window.location.hash.slice(1)
-      );
+      const params = new URLSearchParams(window.location.hash.slice(1));
 
       const raw = params.get('card');
       if (!raw) return null;
@@ -61,7 +59,7 @@ export default function App() {
       return {
         name: parsed.name.trim(),
         message: parsed.message.trim(),
-        camera: validCamera ? camera : null
+        camera: validCamera ? camera : null,
       };
     } catch {
       return null;
@@ -87,7 +85,7 @@ export default function App() {
       v: 1,
       name,
       message,
-      camera: savedCamera
+      camera: savedCamera,
     };
     const encoded = encodeURIComponent(JSON.stringify(payload));
 
@@ -135,7 +133,7 @@ export default function App() {
             alignItems: 'flex-end',
             justifyContent: 'center',
             padding: '36px 20px',
-            pointerEvents: 'none'
+            pointerEvents: 'none',
           }}
         >
           <button
@@ -161,7 +159,7 @@ export default function App() {
               fontSize: '16px',
               fontWeight: 700,
               boxShadow: '0 8px 30px rgba(60,35,35,0.18)',
-              cursor: 'pointer'
+              cursor: 'pointer',
             }}
           >
             이 위치에 편지 놓기
@@ -249,7 +247,7 @@ export default function App() {
                   color: '#66836b',
                   fontSize: '13px',
                   lineHeight: 1.6,
-                  textAlign: 'center'
+                  textAlign: 'center',
                 }}
               >
                 ✓ 이제 편지는 설정한 위치에서 펼쳐질 거예요!
@@ -267,10 +265,11 @@ export default function App() {
                 margin: '-8px 0 20px',
                 color: '#987d7d',
                 fontSize: '12px',
-                lineHeight: 1.7
+                lineHeight: 1.7,
               }}
             >
-              ※ 위치 지정은 컴퓨터에서만 가능해요. 오른쪽 버튼을 눌러 꽃밭 속 원하는 장소로 이동해 보세요.
+              ※오른쪽 동그라미 버튼을 누르면, 꽃밭 속 원하는 장소로 이동할 수
+              있어요 ! (pc만 지원됨)
             </p>
 
             <label htmlFor="recipient-name">받는 사람 이름</label>
@@ -338,23 +337,23 @@ export default function App() {
               fontSize: '29px',
               cursor: 'pointer',
               display: 'grid',
-              placeItems: 'center'
+              placeItems: 'center',
             }}
           >
             <svg
-  width="27"
-  height="27"
-  viewBox="0 0 24 24"
-  fill="none"
-  xmlns="http://www.w3.org/2000/svg"
-  aria-hidden="true"
->
-  <path
-    d="M20 10C20 15.2 12 22 12 22S4 15.2 4 10a8 8 0 1 1 16 0Z"
-    fill="#D98291"
-  />
-  <circle cx="12" cy="10" r="2.8" fill="white"/>
-</svg>
+              width="27"
+              height="27"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                d="M20 10C20 15.2 12 22 12 22S4 15.2 4 10a8 8 0 1 1 16 0Z"
+                fill="#D98291"
+              />
+              <circle cx="12" cy="10" r="2.8" fill="white" />
+            </svg>
           </button>
         </div>
       )}

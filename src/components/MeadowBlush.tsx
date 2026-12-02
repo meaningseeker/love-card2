@@ -229,6 +229,9 @@ const WIDE_CLOUDS: {
   { min: 1, def: 2, ax: 0.5, dy: -0.13, scale: 0.8 },
   { min: 1.5, def: 1, ax: 0.66, dy: 0.05, scale: 0.9 },
   { min: 2.2, def: 2, ax: 0.18, dy: -0.18, scale: 0.7 },
+  { min: 1, def: 0, ax: 0.08, dy: -0.24, scale: 0.65 },
+  { min: 1, def: 1, ax: 0.52, dy: -0.12, scale: 0.75 },
+  { min: 1, def: 2, ax: 0.94, dy: -0.22, scale: 0.65 },
 ];
 
 const clamp = (v: number, a: number, b: number) =>
@@ -652,6 +655,39 @@ function buildMeadow(W: number, H: number, o: BuildOpts): Built {
     }
   }
 
+  // 넓어진 초원에 고정 좌표로 배치하는 꽃 무리
+  if (fd > 0) {
+    const fieldFlowers: [number, number, string][] = [
+      [-18, 22, '#F08030'],
+      [-16, 24, '#F2C83A'],
+      [-14, 22, '#E0508A'],
+      [-12, 25, '#F6F0EA'],
+      [-17, 27, '#D8352A'],
+      [-20, 25, '#F08030'],
+
+      [14, 30, '#F6F0EA'],
+      [17, 28, '#E0508A'],
+      [20, 31, '#F2C83A'],
+      [16, 34, '#D8352A'],
+      [22, 29, '#F08030'],
+      [19, 35, '#D04A9A'],
+
+      [-28, 48, '#E0508A'],
+      [-25, 51, '#F2C83A'],
+      [-22, 49, '#F6F0EA'],
+      [-26, 54, '#F08030'],
+
+      [27, 45, '#F08030'],
+      [30, 48, '#F6F0EA'],
+      [33, 46, '#D8352A'],
+      [29, 52, '#F2C83A'],
+    ];
+
+    for (const [x, d, color] of fieldFlowers) {
+      flower(x, d, 0.65 * fd, 0.19 * vk, hex(color), hex('#F2C83A'), true);
+    }
+  }
+
   const terrace = (
     u0: number,
     u1: number,
@@ -742,52 +778,6 @@ function buildMeadow(W: number, H: number, o: BuildOpts): Built {
         0,
         K_BLOCK,
       );
-    }
-  }
-
-  // 넓은 초원: 기존 중앙 꽃밭 주변을 세계 좌표로 확장
-  {
-    const fieldRnd = mulberry32(
-      Math.round(clamp(o.seed, 0, 9999)) * 9973 + 92821,
-    );
-
-    const fieldGrassCount = Math.round((5200 * dens) / 2);
-
-    for (let i = 0; i < fieldGrassCount; i++) {
-      const x = (fieldRnd() * 2 - 1) * 105;
-      const z = -155 + fieldRnd() * 255;
-
-      // 중앙의 기존 꽃밭과 길은 보존
-      if (z < -5 && z > -100 && Math.abs(x) < 10) continue;
-
-      const c = 0.18 + fieldRnd() * 0.14;
-      const n = 2 + Math.floor(fieldRnd() * 3);
-
-      blade(near, x, -z, c, n, fieldRnd() < 0.5);
-    }
-
-    if (fd > 0) {
-      const fieldFlowerCount = Math.round(180 * fd);
-
-      for (let i = 0; i < fieldFlowerCount; i++) {
-        const x = (fieldRnd() * 2 - 1) * 100;
-        const z = -150 + fieldRnd() * 245;
-
-        if (z < -5 && z > -100 && Math.abs(x) < 10) continue;
-
-        const col = FLOWER_COLS[Math.floor(fieldRnd() * FLOWER_COLS.length)];
-        const centre = col === '#F2C83A' ? '#E86A2A' : '#F2C83A';
-
-        flower(
-          x,
-          -z,
-          0.65 + fieldRnd() * 0.65,
-          0.2 + fieldRnd() * 0.13,
-          hex(col),
-          hex(centre),
-          fieldRnd() < 0.35,
-        );
-      }
     }
   }
 
@@ -1242,6 +1232,7 @@ export default function MeadowBlush(props: MeadowBlushProps) {
       depthWrite: false,
     });
     const skyQuad = new THREE.Mesh(quadGeo, skyMat);
+    skyQuad.frustumCulled = false;
 
     const p0 = propsRef.current;
     const initRect = container.getBoundingClientRect();
