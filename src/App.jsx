@@ -321,24 +321,7 @@ export default function App() {
             aria-label="편지 위치 지정하기"
             title="편지 위치 지정하기"
             onClick={() => setIsPositioning(true)}
-            style={{
-              position: 'fixed',
-              zIndex: 30,
-              right: 'clamp(16px, 4vw, 42px)',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              width: '62px',
-              height: '62px',
-              borderRadius: '50%',
-              border: '1px solid rgba(255,255,255,0.9)',
-              background: 'rgba(255,250,248,0.94)',
-              color: '#9b6f73',
-              boxShadow: '0 8px 28px rgba(65,42,42,0.2)',
-              fontSize: '29px',
-              cursor: 'pointer',
-              display: 'grid',
-              placeItems: 'center',
-            }}
+            className="location-button"
           >
             <svg
               width="27"
@@ -397,6 +380,45 @@ export default function App() {
           justify-content: center;
           gap: 14px;
           transform: none;
+        }
+
+        .location-button {
+          position: absolute;
+          z-index: 30;
+          left: calc(50% + 154px);
+          top: 50%;
+          transform: translateY(-50%) scale(1);
+          transform-origin: center;
+          width: 62px;
+          height: 62px;
+          border-radius: 50%;
+          border: 1px solid rgba(255,255,255,0.9);
+          background: rgba(255,250,248,0.94);
+          color: #9b6f73;
+          box-shadow: 0 8px 28px rgba(65,42,42,0.2);
+          font-size: 29px;
+          cursor: pointer;
+          display: grid;
+          place-items: center;
+          transition: transform 0.22s ease, box-shadow 0.22s ease;
+        }
+
+        .location-button:hover {
+          transform: translateY(-50%) scale(1.08);
+          box-shadow: 0 11px 32px rgba(65,42,42,0.26);
+        }
+
+        .location-button:active {
+          transform: translateY(-50%) scale(0.96);
+        }
+
+        @media (max-width: 600px) {
+          .location-button {
+            left: auto;
+            right: 8px;
+            width: 50px;
+            height: 50px;
+          }
         }
 
         .letter-card {
