@@ -414,7 +414,7 @@ export default function App() {
 
         @media (max-width: 600px) {
           .location-button {
-            left: auto;
+            left: calc(50% + 164px);
             right: 8px;
             width: 50px;
             height: 50px;
