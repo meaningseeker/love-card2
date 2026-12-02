@@ -745,6 +745,52 @@ function buildMeadow(W: number, H: number, o: BuildOpts): Built {
     }
   }
 
+  // 넓은 초원: 기존 중앙 꽃밭 주변을 세계 좌표로 확장
+  {
+    const fieldRnd = mulberry32(
+      Math.round(clamp(o.seed, 0, 9999)) * 9973 + 92821,
+    );
+
+    const fieldGrassCount = Math.round((5200 * dens) / 2);
+
+    for (let i = 0; i < fieldGrassCount; i++) {
+      const x = (fieldRnd() * 2 - 1) * 105;
+      const z = -155 + fieldRnd() * 255;
+
+      // 중앙의 기존 꽃밭과 길은 보존
+      if (z < -5 && z > -100 && Math.abs(x) < 10) continue;
+
+      const c = 0.18 + fieldRnd() * 0.14;
+      const n = 2 + Math.floor(fieldRnd() * 3);
+
+      blade(near, x, -z, c, n, fieldRnd() < 0.5);
+    }
+
+    if (fd > 0) {
+      const fieldFlowerCount = Math.round(180 * fd);
+
+      for (let i = 0; i < fieldFlowerCount; i++) {
+        const x = (fieldRnd() * 2 - 1) * 100;
+        const z = -150 + fieldRnd() * 245;
+
+        if (z < -5 && z > -100 && Math.abs(x) < 10) continue;
+
+        const col = FLOWER_COLS[Math.floor(fieldRnd() * FLOWER_COLS.length)];
+        const centre = col === '#F2C83A' ? '#E86A2A' : '#F2C83A';
+
+        flower(
+          x,
+          -z,
+          0.65 + fieldRnd() * 0.65,
+          0.2 + fieldRnd() * 0.13,
+          hex(col),
+          hex(centre),
+          fieldRnd() < 0.35,
+        );
+      }
+    }
+  }
+
   let cloudWide = 0;
   const cloud = (def: CloudDef, ax: number, dy: number, scale: number) => {
     const dc = CLOUD_D;
@@ -1134,7 +1180,7 @@ export default function MeadowBlush(props: MeadowBlushProps) {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 300);
     camera.rotation.order = 'YXZ';
-    camera.position.set(0.53, 4.2485, 7.3357);
+    camera.position.set(0.53, 2.8885, 7.3357);
     camera.rotation.set(-0.1394, -6.5332, 0.0);
 
     const initialCamera = propsRef.current.initialCamera;
@@ -1213,7 +1259,7 @@ export default function MeadowBlush(props: MeadowBlushProps) {
       voxelSize: p0.voxelSize ?? DEFAULTS.voxelSize,
     });
 
-    const groundGeo = new THREE.PlaneGeometry(160, 160);
+    const groundGeo = new THREE.PlaneGeometry(600, 600);
     groundGeo.rotateX(-Math.PI / 2);
     const groundMat = new THREE.ShaderMaterial({
       vertexShader: GROUND_VERT,
