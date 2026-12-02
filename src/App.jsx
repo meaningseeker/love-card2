@@ -898,6 +898,45 @@ export default function App() {
             transition-duration: 0.01ms !important;
           }
         }
+
+        /* 편지지는 화면 정중앙에 고정하고 버튼은 오른쪽에 배치 */
+        .author-overlay {
+          display: flex !important;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .author-overlay > .author-card {
+          width: min(520px, calc(100vw - 110px));
+          max-width: 520px;
+          flex: none;
+          margin: 0;
+        }
+
+        .author-overlay > .location-button {
+          position: absolute;
+          left: calc(50% + min(260px, calc((100vw - 110px) / 2)) + 20px);
+          right: auto;
+          top: 50%;
+          transform: translateY(-50%);
+        }
+
+        .author-overlay > .location-button:hover {
+          transform: translateY(-50%) scale(1.08);
+        }
+
+        .author-overlay > .location-button:active {
+          transform: translateY(-50%) scale(0.96);
+        }
+
+        @media (max-width: 600px) {
+          .author-overlay > .location-button {
+            left: calc(50% + min(260px, calc((100vw - 110px) / 2)) + 12px);
+            width: 42px;
+            height: 42px;
+          }
+        }
+
       `}</style>
     </main>
   );
