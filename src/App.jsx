@@ -382,15 +382,15 @@ export default function App() {
           transform: none;
         }
 
+
         .location-button {
-          position: absolute;
+          position: relative;
           z-index: 30;
-          left: calc(50% + 154px);
-          top: 50%;
-          transform: translateY(-50%) scale(1);
-          transform-origin: center;
           width: 62px;
           height: 62px;
+          flex-shrink: 0;
+          justify-self: center;
+          align-self: center;
           border-radius: 50%;
           border: 1px solid rgba(255,255,255,0.9);
           background: rgba(255,250,248,0.94);
@@ -404,21 +404,12 @@ export default function App() {
         }
 
         .location-button:hover {
-          transform: translateY(-50%) scale(1.08);
+          transform: scale(1.08);
           box-shadow: 0 11px 32px rgba(65,42,42,0.26);
         }
 
         .location-button:active {
-          transform: translateY(-50%) scale(0.96);
-        }
-
-        @media (max-width: 600px) {
-          .location-button {
-            left: calc(50% + 164px);
-            right: 8px;
-            width: 50px;
-            height: 50px;
-          }
+          transform: scale(0.96);
         }
 
         .letter-card {
@@ -730,9 +721,50 @@ export default function App() {
           min-height: 100svh;
           width: 100%;
           padding: 40px 18px;
-          display: flex;
+          display: grid;
+          grid-template-columns: minmax(0, 520px) 62px;
           align-items: center;
           justify-content: center;
+          column-gap: 20px;
+        }
+
+        .author-card {
+          grid-column: 1;
+          grid-row: 1;
+          width: 100%;
+          min-width: 0;
+        }
+
+        .author-overlay .location-button {
+          grid-column: 2;
+          grid-row: 1;
+        }
+
+        @media (max-width: 600px) {
+          .author-overlay {
+            grid-template-columns: minmax(0, 1fr) 42px;
+            column-gap: 8px;
+            padding: 24px 14px;
+          }
+
+          .author-overlay .location-button {
+            width: 42px;
+            height: 42px;
+          }
+        }
+
+        @media (max-width: 360px) {
+          .author-overlay {
+            grid-template-columns: minmax(0, 1fr) 36px;
+            column-gap: 6px;
+            padding-left: 10px;
+            padding-right: 10px;
+          }
+
+          .author-overlay .location-button {
+            width: 36px;
+            height: 36px;
+          }
         }
 
         .author-card {
