@@ -268,8 +268,8 @@ export default function App() {
                 lineHeight: 1.7,
               }}
             >
-              ※오른쪽 동그라미 버튼을 누르면, 꽃밭 속 원하는 장소로 이동할 수
-              있어요 ! (pc만 지원됨)
+              ※오른쪽 드롭핀을 누르면, 꽃밭 속 원하는 장소로 이동할 수 있어요 !
+              (pc만 지원됨)
             </p>
 
             <label htmlFor="recipient-name">받는 사람 이름</label>
