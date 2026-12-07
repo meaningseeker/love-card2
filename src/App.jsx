@@ -189,7 +189,7 @@ export default function App() {
                   className="open-button"
                   onClick={() => {
                     setOpened(true);
-                    if (audioRef.current) audioRef.current.volume = 0.09;
+                    if (audioRef.current) audioRef.current.volume = 0.5;
                     audioRef.current?.play();
                   }}
                 >
