@@ -792,6 +792,12 @@ export default function App() {
           font-size: 25px;
           font-weight: 400;
         }
+        @media (max-width: 600px) {
+          .author-card h1 {
+            font-size: 21px;
+            line-height: 1.35;
+          }
+        }
 
         .author-description {
           margin: 0 0 30px;
