@@ -304,6 +304,17 @@ export class CameraController {
   }
 
   private onKeyDown = (event: KeyboardEvent) => {
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+
     const key = event.key.toLowerCase();
 
     if (key === '5' && !event.repeat) {
