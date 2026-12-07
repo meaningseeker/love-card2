@@ -17,6 +17,40 @@ function getVocative(name) {
   return trimmed + '야';
 }
 
+function getMessageFontSize(message, viewportWidth) {
+  const baseSize = Math.max(30, Math.min(43, viewportWidth * 0.08));
+  const minSize = 18;
+  const maxRows = viewportWidth <= 390 ? 10 : viewportWidth <= 600 ? 6 : 4;
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+  if (!context) return baseSize;
+
+  const contentWidth = Math.min(246, viewportWidth - 64);
+  for (let size = baseSize; size >= minSize; size -= 1) {
+    context.font = `${size}px Georgia`;
+    const rows = message.split('\n').reduce((total, line) => {
+      if (!line) return total + 1;
+
+      let lineWidth = 0;
+      let wrappedRows = 1;
+      for (const character of line) {
+        const characterWidth = context.measureText(character).width + 2;
+        if (lineWidth + characterWidth > contentWidth && lineWidth > 0) {
+          wrappedRows += 1;
+          lineWidth = characterWidth;
+        } else {
+          lineWidth += characterWidth;
+        }
+      }
+      return total + wrappedRows;
+    }, 0);
+
+    if (rows * size * 1.5 <= maxRows * baseSize * 1.5) return size;
+  }
+
+  return minSize;
+}
+
 export default function App() {
   const audioRef = useRef(null);
   const cameraControllerRef = useRef(null);
@@ -70,10 +104,21 @@ export default function App() {
   const [letterMessage, setLetterMessage] = useState('');
   const [generatedLink, setGeneratedLink] = useState('');
   const [copyMessage, setCopyMessage] = useState('');
+  const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
+
+  useEffect(() => {
+    const updateViewportWidth = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', updateViewportWidth);
+    return () => window.removeEventListener('resize', updateViewportWidth);
+  }, []);
 
   const displayName = cardData?.name || '';
   const vocativeName = getVocative(displayName);
   const messageLines = (cardData?.message || '').split('\n');
+  const messageFontSize = getMessageFontSize(
+    cardData?.message || '',
+    viewportWidth,
+  );
 
   const createShareLink = () => {
     const name = recipientName.trim();
@@ -206,7 +251,10 @@ export default function App() {
 
                 <div className="gold-line reveal delay-2" />
 
-                <div className="message reveal delay-3">
+                <div
+                  className="message reveal delay-3"
+                  style={{ '--message-font-size': `${messageFontSize}px` }}
+                >
                   {messageLines.map((line, index) => (
                     <p
                       key={index}
@@ -551,7 +599,7 @@ export default function App() {
         .message {
           margin: 4px 0 20px;
           font-family: Georgia, serif;
-          font-size: clamp(30px, 8vw, 43px);
+          font-size: var(--message-font-size, clamp(30px, 8vw, 43px));
           line-height: 1.5;
           letter-spacing: 2px;
           color: #705747;
